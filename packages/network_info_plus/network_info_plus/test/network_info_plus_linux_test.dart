@@ -42,6 +42,44 @@ void main() {
     expect(await plugin.getWifiGatewayIP(), '192.168.0.1');
   });
 
+  test('BSSID is the access point address, not the adapter address', () async {
+    final plugin = NetworkInfoPlusLinuxPlugin()
+      ..createClient = () => _FakeClient(
+        _FakeConnection(
+          null,
+          devices: [
+            _FakeDevice(
+              _FakeWireless(
+                permHwAddress: 'AA:AA:AA:AA:AA:AA',
+                activeAccessPoint: _FakeAccessPoint('11:22:33:44:55:66'),
+              ),
+            ),
+          ],
+        ),
+      );
+
+    expect(await plugin.getWifiBSSID(), '11:22:33:44:55:66');
+  });
+
+  test('BSSID is null without an active access point', () async {
+    final plugin = NetworkInfoPlusLinuxPlugin()
+      ..createClient = () => _FakeClient(
+        _FakeConnection(
+          null,
+          devices: [
+            _FakeDevice(
+              _FakeWireless(
+                permHwAddress: 'AA:AA:AA:AA:AA:AA',
+                activeAccessPoint: null,
+              ),
+            ),
+          ],
+        ),
+      );
+
+    expect(await plugin.getWifiBSSID(), isNull);
+  });
+
   group('missing IPv4 data returns null', () {
     final cases = <String, NetworkManagerActiveConnection? Function()>{
       'primaryConnection is null': () => null,
@@ -83,10 +121,37 @@ class _FakeClient extends Fake implements NetworkManagerClient {
 }
 
 class _FakeConnection extends Fake implements NetworkManagerActiveConnection {
-  _FakeConnection(this.ip4Config);
+  _FakeConnection(this.ip4Config, {this.devices = const []});
 
   @override
   final NetworkManagerIP4Config? ip4Config;
+
+  @override
+  final List<NetworkManagerDevice> devices;
+}
+
+class _FakeDevice extends Fake implements NetworkManagerDevice {
+  _FakeDevice(this.wireless);
+
+  @override
+  final NetworkManagerDeviceWireless? wireless;
+}
+
+class _FakeWireless extends Fake implements NetworkManagerDeviceWireless {
+  _FakeWireless({required this.permHwAddress, required this.activeAccessPoint});
+
+  @override
+  final String permHwAddress;
+
+  @override
+  final NetworkManagerAccessPoint? activeAccessPoint;
+}
+
+class _FakeAccessPoint extends Fake implements NetworkManagerAccessPoint {
+  _FakeAccessPoint(this.hwAddress);
+
+  @override
+  final String hwAddress;
 }
 
 class _FakeIp4Config extends Fake implements NetworkManagerIP4Config {
