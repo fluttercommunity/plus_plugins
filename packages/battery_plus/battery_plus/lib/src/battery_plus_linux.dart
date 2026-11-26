@@ -64,10 +64,10 @@ class BatteryPlusLinuxPlugin extends BatteryPlatform {
       onListen: _startListenState,
       onCancel: _stopListenState,
     );
-    return _stateController!.stream.asBroadcastStream();
+    return _stateController!.stream;
   }
 
-  UPowerClient? _stateClient;
+  _UPowerClientSession? _stateSession;
   StreamController<BatteryState>? _stateController;
 
   @visibleForTesting
@@ -79,20 +79,60 @@ class BatteryPlusLinuxPlugin extends BatteryPlatform {
   }
 
   Future<void> _startListenState() async {
-    _stateClient ??= createClient();
-    await _stateClient!
-        .connect()
-        .then((_) => _addState(_stateClient!.displayDevice.state));
-    _stateClient!.displayDevice.propertiesChanged.listen((properties) {
-      if (properties.contains('State')) {
-        _addState(_stateClient!.displayDevice.state);
+    final session = _stateSession ??= _UPowerClientSession(createClient());
+    try {
+      await session.connected;
+
+      if (!identical(_stateSession, session)) {
+        return;
       }
-    });
+
+      final device = session.client.displayDevice;
+      _addState(device.state);
+      session.propertiesChangedSubscription = device.propertiesChanged.listen((
+        properties,
+      ) {
+        if (identical(_stateSession, session) && properties.contains('State')) {
+          _addState(device.state);
+        }
+      });
+    } catch (_) {
+      if (identical(_stateSession, session)) {
+        _stateSession = null;
+      }
+      await session.close();
+      rethrow;
+    }
   }
 
-  void _stopListenState() {
-    _stateController?.close();
-    _stateClient?.close();
-    _stateClient = null;
+  Future<void> _stopListenState() async {
+    final session = _stateSession;
+    _stateSession = null;
+    await session?.close();
+  }
+}
+
+class _UPowerClientSession {
+  _UPowerClientSession(this.client) : connected = client.connect();
+
+  final UPowerClient client;
+  final Future<void> connected;
+  StreamSubscription<List<String>>? propertiesChangedSubscription;
+
+  Future<void>? _closeFuture;
+
+  Future<void> close() => _closeFuture ??= _close();
+
+  Future<void> _close() async {
+    try {
+      await connected;
+    } catch (_) {
+      // Connection errors are reported by the listener setup.
+    }
+    try {
+      await propertiesChangedSubscription?.cancel();
+    } finally {
+      await client.close();
+    }
   }
 }
