@@ -78,7 +78,7 @@ bool NetworkManager::Init() {
   comInitialized = SUCCEEDED(hr);
   
   hr = CoCreateInstance(CLSID_NetworkListManager, NULL, CLSCTX_ALL,
-                                IID_IUnknown, (void **)&pUnknown);
+                        IID_IUnknown, (void **)&pUnknown);
   if (SUCCEEDED(hr)) {
     hr = pUnknown->QueryInterface(IID_INetworkListManager,
                                   (void **)&pNetworkListManager);
