@@ -82,6 +82,9 @@ ConnectivityPlusWindowsPlugin::ConnectivityPlusWindowsPlugin() {
 }
 
 ConnectivityPlusWindowsPlugin::~ConnectivityPlusWindowsPlugin() {
+  // The stream handler may still hold the manager with an active listener;
+  // unadvise it while COM is still initialized.
+  manager->StopListen();
   manager->Cleanup();
 }
 
