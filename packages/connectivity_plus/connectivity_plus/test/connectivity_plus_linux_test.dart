@@ -76,6 +76,28 @@ void main() {
     );
   });
 
+  // NetworkManager reports modems as gsm or cdma and WireGuard as wireguard.
+  for (final entry in {
+    'gsm': ConnectivityResult.mobile,
+    'cdma': ConnectivityResult.mobile,
+    'wireguard': ConnectivityResult.vpn,
+  }.entries) {
+    test('NetworkManager type ${entry.key}', () async {
+      final linux = ConnectivityPlusLinuxPlugin();
+      linux.createClient = () {
+        final client = MockNetworkManagerClient();
+        when(client.connectivity)
+            .thenReturn(NetworkManagerConnectivityState.full);
+        when(client.primaryConnectionType).thenReturn(entry.key);
+        return client;
+      };
+      expect(
+        linux.checkConnectivity(),
+        completion(equals([entry.value])),
+      );
+    });
+  }
+
   test('wireless+vpn', () async {
     final linux = ConnectivityPlusLinuxPlugin();
     linux.createClient = () {

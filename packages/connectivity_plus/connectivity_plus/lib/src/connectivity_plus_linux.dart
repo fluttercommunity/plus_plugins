@@ -53,13 +53,17 @@ class ConnectivityPlusLinuxPlugin extends ConnectivityPlatform {
       if (client.primaryConnectionType.contains('ethernet')) {
         results.add(ConnectivityResult.ethernet);
       }
-      if (client.primaryConnectionType.contains('vpn')) {
+      if (client.primaryConnectionType.contains('vpn') ||
+          client.primaryConnectionType.contains('wireguard')) {
         results.add(ConnectivityResult.vpn);
       }
       if (client.primaryConnectionType.contains('bluetooth')) {
         results.add(ConnectivityResult.bluetooth);
       }
-      if (client.primaryConnectionType.contains('mobile')) {
+      // NetworkManager reports modems as 'gsm' or 'cdma'.
+      if (client.primaryConnectionType.contains('mobile') ||
+          client.primaryConnectionType.contains('gsm') ||
+          client.primaryConnectionType.contains('cdma')) {
         results.add(ConnectivityResult.mobile);
       }
       // Assuming 'other' is a catch-all for unspecified types
