@@ -98,8 +98,10 @@
         return -1;
     }
 
-    natural_t mem_free = vm_stat.free_count * page_size;
-    return mem_free / 1048576;
+    // natural_t is 32-bit, so store the byte count in 64 bits to avoid
+    // truncating it once free memory passes 4 GB.
+    uint64_t mem_free = (uint64_t)vm_stat.free_count * page_size;
+    return (int)(mem_free / 1048576);
 }
 
 // Return value is false if code is run on a simulator
