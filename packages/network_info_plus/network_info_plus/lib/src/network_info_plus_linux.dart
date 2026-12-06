@@ -47,7 +47,9 @@ class NetworkInfoPlusLinuxPlugin extends NetworkInfoPlatform {
   /// Obtains the wifi BSSID of the connected network.
   @override
   Future<String?> getWifiBSSID() {
-    return _getDeviceValue((device) async => device?.wireless?.permHwAddress);
+    return _getDeviceValue(
+      (device) async => device?.wireless?.activeAccessPoint?.hwAddress,
+    );
   }
 
   /// Obtains the submask of the connected wifi network
