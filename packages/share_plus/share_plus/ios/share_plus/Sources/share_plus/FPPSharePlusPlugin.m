@@ -202,12 +202,30 @@ activityTypesForStrings(NSArray<NSString *> *activityTypeStrings) {
   return [self imageWithImage:image scaledToSize:suggestedSize];
 }
 
+// Scales the image to fill `newSize` while keeping its aspect ratio. The
+// overflow on the longer side is cropped, centred, so a non-square image is
+// not stretched in the share sheet preview.
 - (UIImage *)imageWithImage:(UIImage *)image scaledToSize:(CGSize)newSize {
-  UIGraphicsBeginImageContext(newSize);
-  [image drawInRect:CGRectMake(0, 0, newSize.width, newSize.height)];
-  UIImage *newImage = UIGraphicsGetImageFromCurrentImageContext();
-  UIGraphicsEndImageContext();
-  return newImage;
+  if (image == nil || image.size.width <= 0 || image.size.height <= 0 ||
+      newSize.width <= 0 || newSize.height <= 0) {
+    return image;
+  }
+
+  CGFloat scale =
+      MAX(newSize.width / image.size.width, newSize.height / image.size.height);
+  CGSize scaledSize =
+      CGSizeMake(image.size.width * scale, image.size.height * scale);
+  CGRect drawRect = CGRectMake((newSize.width - scaledSize.width) / 2.0,
+                               (newSize.height - scaledSize.height) / 2.0,
+                               scaledSize.width, scaledSize.height);
+
+  // The default format uses the screen scale, so the preview stays sharp.
+  UIGraphicsImageRenderer *renderer =
+      [[UIGraphicsImageRenderer alloc] initWithSize:newSize];
+  return [renderer
+      imageWithActions:^(UIGraphicsImageRendererContext *_Nonnull context) {
+        [image drawInRect:drawRect];
+      }];
 }
 
 - (LPLinkMetadata *)activityViewControllerLinkMetadata:
