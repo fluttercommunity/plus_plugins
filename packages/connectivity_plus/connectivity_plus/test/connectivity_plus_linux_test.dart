@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:connectivity_plus/src/connectivity_plus_linux.dart';
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
@@ -114,6 +115,50 @@ void main() {
     await expectLater(linux.checkConnectivity(), throwsStateError);
 
     verify(client.close()).called(1);
+  });
+
+  test('checkConnectivity falls back when NetworkManager is unavailable',
+      () async {
+    final linux = ConnectivityPlusLinuxPlugin();
+    final client = MockNetworkManagerClient();
+    when(client.connect()).thenAnswer(
+      (_) => Future.error(
+        DBusServiceUnknownException(
+          DBusMethodErrorResponse(
+            'org.freedesktop.DBus.Error.ServiceUnknown',
+          ),
+        ),
+      ),
+    );
+    when(client.close()).thenAnswer((_) async {});
+    linux.createClient = () => client;
+    linux.readSystemConnectivity = () async => [ConnectivityResult.wifi];
+
+    expect(await linux.checkConnectivity(), equals([ConnectivityResult.wifi]));
+    verify(client.close()).called(1);
+  });
+
+  test('connectivity stream uses system interface detection without NM',
+      () async {
+    final linux = ConnectivityPlusLinuxPlugin();
+    final client = MockNetworkManagerClient();
+    when(client.connect()).thenAnswer(
+      (_) => Future.error(
+        DBusServiceUnknownException(
+          DBusMethodErrorResponse(
+            'org.freedesktop.DBus.Error.ServiceUnknown',
+          ),
+        ),
+      ),
+    );
+    when(client.close()).thenAnswer((_) async {});
+    linux.createClient = () => client;
+    linux.readSystemConnectivity = () async => [ConnectivityResult.ethernet];
+
+    await expectLater(
+      linux.onConnectivityChanged,
+      emits([ConnectivityResult.ethernet]),
+    );
   });
 
   test('connectivity changes', () {

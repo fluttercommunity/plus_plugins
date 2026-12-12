@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+import 'package:dbus/dbus.dart';
 import 'package:meta/meta.dart';
 import 'package:nm/nm.dart';
 
@@ -9,6 +11,9 @@ import 'package:nm/nm.dart';
 
 @visibleForTesting
 typedef NetworkManagerClientFactory = NetworkManagerClient Function();
+
+@visibleForTesting
+typedef LinuxConnectivityReader = Future<List<ConnectivityResult>> Function();
 
 /// The Linux implementation of ConnectivityPlatform.
 class ConnectivityPlusLinuxPlugin extends ConnectivityPlatform {
@@ -24,6 +29,8 @@ class ConnectivityPlusLinuxPlugin extends ConnectivityPlatform {
     try {
       await client.connect();
       return _getConnectivity(client);
+    } on DBusServiceUnknownException {
+      return readSystemConnectivity();
     } finally {
       await client.close();
     }
@@ -31,6 +38,9 @@ class ConnectivityPlusLinuxPlugin extends ConnectivityPlatform {
 
   _NetworkManagerClientSession? _clientSession;
   StreamController<List<ConnectivityResult>>? _controller;
+  Timer? _systemConnectivityPollTimer;
+  List<ConnectivityResult>? _lastSystemConnectivity;
+  bool _checkingSystemConnectivity = false;
 
   /// Returns a Stream of ConnectivityResults changes.
   @override
@@ -89,6 +99,16 @@ class ConnectivityPlusLinuxPlugin extends ConnectivityPlatform {
           _addConnectivity(client);
         }
       });
+    } on DBusServiceUnknownException {
+      if (identical(_clientSession, session)) {
+        _clientSession = null;
+        await _emitSystemConnectivity();
+        _systemConnectivityPollTimer ??= Timer.periodic(
+          const Duration(seconds: 3),
+          (_) => _emitSystemConnectivity(),
+        );
+      }
+      await session.close();
     } catch (_) {
       if (identical(_clientSession, session)) {
         _clientSession = null;
@@ -103,14 +123,113 @@ class ConnectivityPlusLinuxPlugin extends ConnectivityPlatform {
   }
 
   Future<void> _stopListenConnectivity() async {
+    _systemConnectivityPollTimer?.cancel();
+    _systemConnectivityPollTimer = null;
+    _lastSystemConnectivity = null;
     final session = _clientSession;
     _clientSession = null;
     await session?.close();
   }
 
+  Future<void> _emitSystemConnectivity() async {
+    if (_checkingSystemConnectivity || !(_controller?.hasListener ?? false)) {
+      return;
+    }
+    _checkingSystemConnectivity = true;
+    try {
+      final current = await readSystemConnectivity();
+      final previous = _lastSystemConnectivity;
+      if (previous == null || !_sameConnectivity(previous, current)) {
+        _lastSystemConnectivity = current;
+        _controller?.add(current);
+      }
+    } finally {
+      _checkingSystemConnectivity = false;
+    }
+  }
+
+  bool _sameConnectivity(
+    List<ConnectivityResult> first,
+    List<ConnectivityResult> second,
+  ) {
+    if (first.length != second.length) return false;
+    for (var i = 0; i < first.length; i++) {
+      if (first[i] != second[i]) return false;
+    }
+    return true;
+  }
+
   @visibleForTesting
   // ignore: prefer_function_declarations_over_variables
   NetworkManagerClientFactory createClient = () => NetworkManagerClient();
+
+  @visibleForTesting
+  LinuxConnectivityReader readSystemConnectivity =
+      _readConnectivityFromSystem;
+}
+
+Future<List<ConnectivityResult>> _readConnectivityFromSystem() async {
+  final routes = <({String interface, int metric})>[];
+
+  try {
+    final lines = await File('/proc/net/route').readAsLines();
+    for (final line in lines.skip(1)) {
+      final fields = line.trim().split(RegExp(r'\s+'));
+      if (fields.length < 8 || fields[1] != '00000000') continue;
+      final flags = int.tryParse(fields[3], radix: 16);
+      final metric = int.tryParse(fields[6]);
+      if (flags != null && flags & 1 != 0 && metric != null) {
+        routes.add((interface: fields[0], metric: metric));
+      }
+    }
+  } on FileSystemException {
+    // IPv6 routes may still be available on systems without procfs IPv4 data.
+  }
+
+  try {
+    final lines = await File('/proc/net/ipv6_route').readAsLines();
+    for (final line in lines) {
+      final fields = line.trim().split(RegExp(r'\s+'));
+      if (fields.length < 10 ||
+          !RegExp(r'^0{32}$').hasMatch(fields[0]) ||
+          fields[1] != '00') {
+        continue;
+      }
+      final metric = int.tryParse(fields[5], radix: 16);
+      final flags = int.tryParse(fields[8], radix: 16);
+      if (metric != null && flags != null && flags & 1 != 0) {
+        routes.add((interface: fields[9], metric: metric));
+      }
+    }
+  } on FileSystemException {
+    // Return any usable IPv4 route found above.
+  }
+
+  routes.sort((a, b) => a.metric.compareTo(b.metric));
+  final results = <ConnectivityResult>[];
+  for (final route in routes) {
+    final result = await _getInterfaceConnectivity(route.interface);
+    if (!results.contains(result)) results.add(result);
+  }
+  return results.isEmpty ? [ConnectivityResult.none] : results;
+}
+
+Future<ConnectivityResult> _getInterfaceConnectivity(String name) async {
+  if (['tun', 'tap', 'wg', 'tailscale', 'zt', 'utun']
+      .any((prefix) => name.startsWith(prefix))) {
+    return ConnectivityResult.vpn;
+  }
+  if (['bnep', 'bt', 'pan'].any((prefix) => name.startsWith(prefix))) {
+    return ConnectivityResult.bluetooth;
+  }
+  if (['wwan', 'wwp', 'rmnet', 'pdp', 'ccmni', 'ppp']
+      .any((prefix) => name.startsWith(prefix))) {
+    return ConnectivityResult.mobile;
+  }
+  if (await Directory('/sys/class/net/$name/wireless').exists()) {
+    return ConnectivityResult.wifi;
+  }
+  return ConnectivityResult.ethernet;
 }
 
 class _NetworkManagerClientSession {
