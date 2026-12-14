@@ -2,7 +2,9 @@ name: network_info_plus_example
 description: Demonstrates how to use the network_info_plus plugin.
 
 environment:
-  sdk: '>=2.18.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
+
+resolution: workspace
 
 dependencies:
   flutter:
@@ -16,7 +18,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   test: ^1.21.0
-  flutter_lints: ">=4.0.0 <6.0.0"
+  flutter_lints: ">=4.0.0 <7.0.0"
 
 flutter:
   uses-material-design: true

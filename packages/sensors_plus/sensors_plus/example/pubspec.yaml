@@ -11,7 +11,7 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
-  flutter_lints: ">=4.0.0 <6.0.0"
+  flutter_lints: ">=4.0.0 <7.0.0"
   flutter_test:
     sdk: flutter
 
@@ -19,5 +19,7 @@ flutter:
   uses-material-design: true
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
   flutter: '>=3.19.0'
+
+resolution: workspace
