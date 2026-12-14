@@ -242,8 +242,6 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
-        with:
-          version: 3.47.9
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Bootstrap Workspace"
