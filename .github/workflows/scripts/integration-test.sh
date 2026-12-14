@@ -8,7 +8,7 @@ SCOPE=$2
 if [ "$ACTION" == "android" ]
 then
   melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter test ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+    "flutter test ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart --dart-define=CI=true"
 fi
 
 if [ "$ACTION" == "linux" ]
@@ -19,25 +19,25 @@ then
   export DISPLAY=:99
   sudo Xvfb -ac :99 -screen 0 1280x1024x24 > /dev/null 2>&1 &
   melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-  "flutter test -d linux ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+  "flutter test -d linux ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart --dart-define=CI=true"
 fi
 
 if [ "$ACTION" == "windows" ]
 then
   melos.bat exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter test -d windows ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+    "flutter test -d windows ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart --dart-define=CI=true"
 fi
 
 if [ "$ACTION" == "macos" ]
 then
   melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter test -d macos ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+    "flutter test -d macos ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart --dart-define=CI=true"
 fi
 
 if [ "$ACTION" == "ios" ]
 then
   melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter test ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+    "flutter test ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart --dart-define=CI=true"
 fi
 
 if [ "$ACTION" == "web" ]
@@ -53,5 +53,5 @@ then
   chromedriver --port=4444 &
 
   melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter drive -d chrome --driver ./integration_test/driver.dart --target ./integration_test/MELOS_PARENT_PACKAGE_NAME_web_test.dart --dart-define=CI=true"
+    "flutter drive -d chrome --driver ./integration_test/driver.dart --target ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_web_test.dart --dart-define=CI=true"
 fi

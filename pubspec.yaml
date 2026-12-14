@@ -203,7 +203,7 @@ melos:
     test:mobile_e2e:
       run: |
         melos exec -c 1 --fail-fast -- \
-          "flutter test ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart"
+          "flutter test ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart"
       description: |
         Run all Android or iOS test driver e2e tests in a specific example app.
         - Requires an Android emulator or iOS simulator.
@@ -215,7 +215,7 @@ melos:
     test:web_e2e:
       run: |
         melos exec -c 1 --fail-fast -- \
-          "flutter drive --device-id=web-server --no-pub --driver=./integration_test/driver.dart --target=./integration_test/MELOS_PARENT_PACKAGE_NAME_web_test.dart"
+          "flutter drive --device-id=web-server --no-pub --driver=./integration_test/driver.dart --target=./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_web_test.dart"
       description: |
         Run all Web test driver e2e tests in a specific example app.
          - Requires `flutter channel stable`.
@@ -231,7 +231,7 @@ melos:
     test:linux_e2e:
       run: |
         melos exec -c 1 --fail-fast -- \
-          "flutter test -d linux ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart"
+          "flutter test -d linux ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart"
       description: |
         Run all Linux test driver e2e tests in a specific example app.
          - Requires `flutter channel stable`.
@@ -245,7 +245,7 @@ melos:
     test:macos_e2e:
       run: |
         melos exec -c 1 --fail-fast -- \
-          "flutter test -d macos ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart"
+          "flutter test -d macos ./integration_test/\${MELOS_PARENT_PACKAGE_NAME}_test.dart"
       description: |
         Run all MacOS test driver e2e tests in a specific example app.
          - Requires `flutter channel stable`.
