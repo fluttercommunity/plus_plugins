@@ -30,6 +30,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -54,6 +56,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -80,6 +84,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -105,6 +111,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -121,6 +129,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -143,6 +153,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -159,6 +171,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -177,6 +191,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -194,6 +210,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -211,7 +229,11 @@ jobs:
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v7
+      - name: "Install unzip"
+        run: choco install unzip -y --no-progress
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -227,7 +249,11 @@ jobs:
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v7
+      - name: "Install unzip"
+        run: choco install unzip -y --no-progress
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
@@ -246,6 +272,8 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
           melos-version: '8.11.0'
