@@ -7,13 +7,19 @@ source "$(dirname "$0")/retry.sh"
 ACTION=$1
 SCOPE=$2
 
-# Android and iOS integration tests are attempted at most twice, and each
+# Android and iOS integration tests are attempted up to three times, and each
 # attempt is killed after 15 minutes. This works around emulators/simulators
-# that hang (e.g. while installing the app) and dependency downloads that fail
-# because of rate limiting. Keep the `timeout-minutes` of the jobs calling this
-# script above ATTEMPTS * ATTEMPT_TIMEOUT plus the setup time.
-ATTEMPTS=2
+# that hang (e.g. while installing or launching the app) and dependency
+# downloads that fail because of rate limiting. The known hangs are caught much
+# sooner by a stall watchdog (see STALL_TIMEOUT and the patterns below). Keep
+# the `timeout-minutes` of the jobs calling this script above the setup time
+# plus the time these attempts normally need.
+ATTEMPTS=3
 ATTEMPT_TIMEOUT=$((15 * 60))
+
+# The test command, run once per attempt.
+TEST_COMMAND=(melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" --
+  "flutter test ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true")
 
 if [ "$ACTION" == "android" ]
 then
@@ -32,20 +38,43 @@ then
       sleep 2
     done
   }
-  # Reconnects to the emulator. Without this, the first `adb install` after
-  # the emulator boots sometimes hangs (mostly on API 24), while the same
-  # install takes seconds after reconnecting.
+  # Reconnects to the emulator and waits until it has booted and its package
+  # manager is up. Without the reconnect, the first `adb install` after the
+  # emulator boots sometimes hangs (mostly on API 24).
   reconnect_emulator() {
     adb kill-server || true
     adb start-server || true
     run_with_timeout 300 adb wait-for-device shell \
-      'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done' || true
+      'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done;
+       while ! pm path android 2> /dev/null | grep -q package:; do sleep 2; done' || true
     prepare_emulator
   }
+  # Removes the example apps, so that the next attempt installs the app from
+  # scratch (an attempt that is killed doesn't uninstall it, and e.g. the
+  # package_info_plus test expects the install and update times to be equal).
+  uninstall_example_apps() {
+    local installed app_id
+    installed=$(run_with_timeout 60 adb shell pm list packages 2> /dev/null | tr -d '\r') || true
+    for app_id in $(grep -rhoE 'applicationId *=? *"[^"]+"' packages/*/*/example/android/app/build.gradle* \
+        | sed -E 's/.*"([^"]+)"/\1/' | sort -u); do
+      if echo "$installed" | grep -qx "package:$app_id"; then
+        run_with_timeout 60 adb uninstall "$app_id" || true
+      fi
+    done
+  }
+  # Between attempts, reboot the emulator: when an install hangs, the next
+  # install on the same emulator usually hangs too, even after reconnecting.
+  retry_cleanup() {
+    run_with_timeout 60 adb reboot || true
+    run_with_timeout 120 adb wait-for-disconnect || true
+    reconnect_emulator
+    uninstall_example_apps
+  }
   reconnect_emulator
-  retry_cleanup() { reconnect_emulator; }
-  retry "$ATTEMPTS" "$ATTEMPT_TIMEOUT" melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter test ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+  # A healthy install takes seconds, so an install with no output for two
+  # minutes has hung.
+  retry "$ATTEMPTS" "$ATTEMPT_TIMEOUT" run_with_stall_watchdog 120 'Installing build/.*\.apk\.\.\. *$' \
+    "${TEST_COMMAND[@]}"
 fi
 
 if [ "$ACTION" == "linux" ]
@@ -73,18 +102,23 @@ fi
 
 if [ "$ACTION" == "ios" ]
 then
-  # Reboot the booted simulator before the next attempt.
+  # Between attempts, erase the booted simulator, so that the next attempt
+  # starts from a fresh simulator without the app installed.
   retry_cleanup() {
     local udid
     udid=$(xcrun simctl list devices booted | grep -Eo '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -n 1)
     if [ -n "$udid" ]; then
-      xcrun simctl shutdown "$udid" || true
-      xcrun simctl boot "$udid" || true
+      run_with_timeout 120 xcrun simctl shutdown "$udid" || true
+      run_with_timeout 120 xcrun simctl erase "$udid" || true
+      run_with_timeout 120 xcrun simctl boot "$udid" || true
       run_with_timeout 300 xcrun simctl bootstatus "$udid" -b || true
     fi
   }
-  retry "$ATTEMPTS" "$ATTEMPT_TIMEOUT" melos exec -c 1 --scope="$SCOPE" --dir-exists="./integration_test" -- \
-    "flutter test ./integration_test/MELOS_PARENT_PACKAGE_NAME_test.dart --dart-define=CI=true"
+  # The tests sometimes hang after the app is built, before any test result is
+  # printed. The test reporter prints the results only when all tests are done,
+  # which normally takes less than two minutes after the build.
+  retry "$ATTEMPTS" "$ATTEMPT_TIMEOUT" run_with_stall_watchdog 300 'Xcode build done\.' \
+    "${TEST_COMMAND[@]}"
 fi
 
 if [ "$ACTION" == "web" ]
