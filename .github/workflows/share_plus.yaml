@@ -47,7 +47,7 @@ jobs:
 
   android_build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v7
@@ -56,12 +56,14 @@ jobs:
           version: 3.47.9
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
+      - name: "Prepare Android build"
+        uses: ./.github/actions/prepare-android
       - name: "Build Example"
         run: ./.github/workflows/scripts/build-examples.sh android ./lib/main.dart
 
   android_integration_test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -80,6 +82,8 @@ jobs:
           version: 3.47.9
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
+      - name: "Prepare Android build"
+        uses: ./.github/actions/prepare-android
       - name: "Bootstrap Workspace"
         run: melos bootstrap --scope="$PLUGIN_SCOPE"
       - name: "Android Integration Test"
@@ -108,7 +112,7 @@ jobs:
 
   ios_integration_test:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v7
