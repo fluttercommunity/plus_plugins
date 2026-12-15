@@ -2,9 +2,17 @@ name: "Prepare Android build"
 description: >
   Makes Gradle resolve Maven Central artifacts from Google's mirror of it and
   pre-installs the Android SDK packages the build needs.
+inputs:
+  sdk-packages:
+    description: Further Android SDK packages to pre-install, separated by spaces.
+    required: false
+    default: ""
 runs:
   using: "composite"
   steps:
     - name: "Prepare Android SDK and Gradle"
       shell: bash
-      run: ${{ github.workspace }}/.github/workflows/scripts/prepare-android.sh
+      env:
+        SDK_PACKAGES: ${{ inputs.sdk-packages }}
+      # SDK_PACKAGES is split into words on purpose.
+      run: ${{ github.workspace }}/.github/workflows/scripts/prepare-android.sh $SDK_PACKAGES

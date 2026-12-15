@@ -59,7 +59,13 @@ SDK_PACKAGES=()
 [ -n "$NDK_VERSION" ] && SDK_PACKAGES+=("ndk;$NDK_VERSION")
 [ -n "$COMPILE_SDK" ] && SDK_PACKAGES+=("platforms;android-$COMPILE_SDK")
 if [ ${#SDK_PACKAGES[@]} -eq 0 ]; then
-  echo "::warning::Could not read the NDK/compile SDK version from $FLUTTER_EXTENSION, skipping SDK pre-installation."
+  echo "::warning::Could not read the NDK/compile SDK version from $FLUTTER_EXTENSION."
+fi
+# Further packages given as arguments, e.g. the emulator and its system image,
+# which reactivecircus/android-emulator-runner would otherwise download without
+# retrying.
+SDK_PACKAGES+=("$@")
+if [ ${#SDK_PACKAGES[@]} -eq 0 ]; then
   exit 0
 fi
 

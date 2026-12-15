@@ -84,6 +84,8 @@ jobs:
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Prepare Android build"
         uses: ./.github/actions/prepare-android
+        with:
+          sdk-packages: "emulator system-images;android-${{ matrix.android-api-level }};google_apis;x86_64"
       - name: "Bootstrap Workspace"
         run: melos bootstrap --scope="$PLUGIN_SCOPE"
       - name: "Android Integration Test"
