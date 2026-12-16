@@ -30,6 +30,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: |
           ./.github/workflows/scripts/install-tools.sh
@@ -50,6 +55,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
 
@@ -73,6 +83,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Bootstrap Workspace"
@@ -94,6 +109,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Build Example"
@@ -106,6 +126,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Bootstrap Workspace"
@@ -124,6 +149,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Build Example"
@@ -136,6 +166,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Bootstrap Workspace"
@@ -150,6 +185,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Build Example"
@@ -162,6 +202,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Bootstrap Workspace"
@@ -175,7 +220,14 @@ jobs:
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v7
+      - name: "Install unzip"
+        run: choco install unzip -y --no-progress
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Build Example"
@@ -187,7 +239,14 @@ jobs:
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v7
+      - name: "Install unzip"
+        run: choco install unzip -y --no-progress
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Bootstrap Workspace"
@@ -202,6 +261,11 @@ jobs:
       - name: "Checkout repository"
         uses: actions/checkout@v7
       - uses: flutter-actions/setup-flutter@v4
+        with:
+          version: 3.47.9
+      - uses: bluefireteam/melos-action@v3
+        with:
+          run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
       - name: "Build Example"

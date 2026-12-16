@@ -83,9 +83,9 @@ Next, at the root of your locally cloned repository bootstrap the projects depen
 melos bootstrap
 ```
 
-The bootstrap command locally links all dependencies within the project without having to
-provide manual [`dependency_overrides`](https://dart.dev/tools/pub/pubspec). This allows all
-plugins, examples and tests to build from the local clone project.
+The repository is a [pub workspace](https://dart.dev/tools/pub/workspaces), so the bootstrap
+command resolves the dependencies of all packages together and links them locally. This allows
+all plugins, examples and tests to build from the local clone project.
 
 > [!TIP]
 > You do not need to run `flutter pub get` once bootstrap has been completed.
@@ -168,8 +168,8 @@ run the following command from the root of your cloned repository:
 melos run test:mobile_e2e
 ```
 
-A full list of all commands can be found within the [`melos.yaml`](https://github.com/fluttercommunity/plus_plugins/blob/main/melos.yaml)
-file.
+A full list of all commands can be found in the `melos` section of the root
+[`pubspec.yaml`](https://github.com/fluttercommunity/plus_plugins/blob/main/pubspec.yaml) file.
 
 ## 5. Contributing code
 

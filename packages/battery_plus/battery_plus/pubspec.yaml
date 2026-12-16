@@ -33,17 +33,19 @@ dependencies:
     sdk: flutter
   battery_plus_platform_interface: ^2.0.1
   meta: ^1.8.0
-  upower: ^0.7.0
+  upower: ^0.8.0
   web: ^1.0.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   async: ^2.10.0
-  flutter_lints: ">=4.0.0 <6.0.0"
+  flutter_lints: ">=4.0.0 <7.0.0"
   mockito: ^5.4.0
   plugin_platform_interface: ^2.1.4
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.6.0 <4.0.0"
   flutter: ">=3.22.0"
+
+resolution: workspace
