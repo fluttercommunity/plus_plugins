@@ -10,7 +10,7 @@ body:
 
         If you are looking for support, please check out our documentation
         or consider asking a question on Stack Overflow:
-        * https://plus.fluttercommunity.dev/docs/overview
+        * Find your plugin in the [PlusPlugins plugin list](https://github.com/fluttercommunity/plus_plugins#plugins) and open its README.
 
         If you have a **compilation issue**, please use the [Compile Issue Template](https://github.com/fluttercommunity/plus_plugins/issues/new?assignees=&labels=compile%2Ctriage&projects=&template=COMPILATION.yaml&title=%5BCompile%5D%3A+).
 
