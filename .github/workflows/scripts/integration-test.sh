@@ -7,14 +7,14 @@ source "$(dirname "$0")/retry.sh"
 ACTION=$1
 SCOPE=$2
 
-# Android and iOS integration tests are attempted up to three times, and each
+# Android and iOS integration tests are attempted up to four times, and each
 # attempt is killed after 15 minutes. This works around emulators/simulators
 # that hang (e.g. while installing or launching the app) and dependency
 # downloads that fail because of rate limiting. The known hangs are caught much
-# sooner by a stall watchdog (see STALL_TIMEOUT and the patterns below). Keep
+# sooner by a stall watchdog (see run_with_stall_watchdog below). Keep
 # the `timeout-minutes` of the jobs calling this script above the setup time
 # plus the time these attempts normally need.
-ATTEMPTS=3
+ATTEMPTS=4
 ATTEMPT_TIMEOUT=$((15 * 60))
 
 # The test command, run once per attempt.
@@ -63,12 +63,33 @@ then
     done
   }
   # Between attempts, reboot the emulator: when an install hangs, the next
-  # install on the same emulator usually hangs too, even after reconnecting.
-  retry_cleanup() {
-    run_with_timeout 60 adb reboot || true
-    run_with_timeout 120 adb wait-for-disconnect || true
+  # install on the same emulator often hangs too, even after reconnecting.
+  # The boot ID tells whether the reboot really happened.
+  reboot_emulator() {
+    local boot_id new_boot_id i
     reconnect_emulator
+    boot_id=$(run_with_timeout 30 adb shell cat /proc/sys/kernel/random/boot_id | tr -d '\r')
+    echo "Rebooting the emulator (boot ID $boot_id)"
+    run_with_timeout 60 adb reboot || true
+    for i in $(seq 1 60); do
+      sleep 5
+      new_boot_id=$(run_with_timeout 10 adb shell cat /proc/sys/kernel/random/boot_id 2> /dev/null | tr -d '\r')
+      [ -n "$new_boot_id" ] && [ "$new_boot_id" != "$boot_id" ] && break
+    done
+    if [ -z "$new_boot_id" ] || [ "$new_boot_id" == "$boot_id" ]; then
+      echo "::warning::The emulator didn't reboot, continuing with a reconnected emulator."
+    fi
+    reconnect_emulator
+  }
+  retry_cleanup() {
+    reboot_emulator
     uninstall_example_apps
+  }
+  # Shows what the emulator was doing when an attempt hung.
+  retry_on_timeout() {
+    echo "::group::Emulator log (last 200 lines)"
+    run_with_timeout 30 adb logcat -d 2> /dev/null | tail -n 200 || true
+    echo "::endgroup::"
   }
   reconnect_emulator
   # A healthy install takes seconds, so an install with no output for two
