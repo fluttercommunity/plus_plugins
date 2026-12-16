@@ -34,7 +34,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: |
@@ -60,7 +59,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -88,7 +86,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -115,7 +112,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -133,7 +129,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -157,7 +152,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -175,7 +169,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -195,7 +188,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -214,7 +206,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -236,7 +227,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -256,7 +246,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
@@ -276,7 +265,6 @@ jobs:
           version: 3.47.9
       - uses: bluefireteam/melos-action@v3
         with:
-          melos-version: '8.11.0'
           run-bootstrap: false
       - name: "Install Tools"
         run: ./.github/workflows/scripts/install-tools.sh
