@@ -40,6 +40,7 @@ class BatteryPlusPlugin : MethodCallHandler, EventChannel.StreamHandler, Flutter
     }
 
     override fun onDetachedFromEngine(binding: FlutterPluginBinding) {
+        unregisterChargingStateChangeReceiver()
         applicationContext = null
         methodChannel!!.setMethodCallHandler(null)
         methodChannel = null
@@ -83,6 +84,7 @@ class BatteryPlusPlugin : MethodCallHandler, EventChannel.StreamHandler, Flutter
 
     @SuppressLint("WrongConstant") // Error in ContextCompat for RECEIVER_NOT_EXPORTED
     override fun onListen(arguments: Any?, events: EventSink) {
+        unregisterChargingStateChangeReceiver()
         chargingStateChangeReceiver = createChargingStateChangeReceiver(events)
         applicationContext?.let {
             ContextCompat.registerReceiver(
@@ -95,7 +97,11 @@ class BatteryPlusPlugin : MethodCallHandler, EventChannel.StreamHandler, Flutter
     }
 
     override fun onCancel(arguments: Any?) {
-        applicationContext!!.unregisterReceiver(chargingStateChangeReceiver)
+        unregisterChargingStateChangeReceiver()
+    }
+
+    private fun unregisterChargingStateChangeReceiver() {
+        chargingStateChangeReceiver?.let { applicationContext?.unregisterReceiver(it) }
         chargingStateChangeReceiver = null
     }
 
