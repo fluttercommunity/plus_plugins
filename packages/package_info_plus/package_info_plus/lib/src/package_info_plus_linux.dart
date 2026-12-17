@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:package_info_plus_platform_interface/package_info_data.dart';
 import 'package:package_info_plus_platform_interface/package_info_platform_interface.dart';
 import 'package:path/path.dart' as path;
@@ -40,7 +41,13 @@ class PackageInfoPlusLinuxPlugin extends PackageInfoPlatform {
 
       return jsonDecode(await File(versionPath).readAsString());
     } catch (_) {
-      return <String, dynamic>{};
+      // Custom embedders such as flutter-pi run the app from a binary that is
+      // not next to the asset bundle, so ask the embedder for the asset.
+      try {
+        return jsonDecode(await rootBundle.loadString('version.json'));
+      } catch (_) {
+        return <String, dynamic>{};
+      }
     }
   }
 
