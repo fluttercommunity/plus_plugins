@@ -197,9 +197,9 @@ void ConnectivityStreamHandler::CancelStartListenRetry() {
 }
 
 void CALLBACK ConnectivityStreamHandler::RetryTimerProc(HWND hwnd,
-                                                        UINT message,
+                                                        UINT /*message*/,
                                                         UINT_PTR id,
-                                                        DWORD time) {
+                                                        DWORD /*time*/) {
   KillTimer(hwnd, id);
   auto it = retry_handlers_.find(id);
   if (it == retry_handlers_.end()) {
@@ -258,7 +258,7 @@ ConnectivityStreamHandler::OnListenInternal(
 
 std::unique_ptr<FlStreamHandlerError>
 ConnectivityStreamHandler::OnCancelInternal(
-    const flutter::EncodableValue *arguments) {
+    const flutter::EncodableValue * /*arguments*/) {
   CancelStartListenRetry();
   manager->StopListen();
   sink.reset();
