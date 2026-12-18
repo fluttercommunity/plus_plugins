@@ -99,7 +99,7 @@ void BatteryStatusStreamHandler::AddStatusEvent(BatteryStatus status) {
 
 std::unique_ptr<FlStreamHandlerError>
 BatteryStatusStreamHandler::OnListenInternal(
-    const flutter::EncodableValue *arguments,
+    const flutter::EncodableValue * /*arguments*/,
     std::unique_ptr<FlEventSink> &&events) {
   _events = std::move(events);
 
@@ -125,7 +125,7 @@ BatteryStatusStreamHandler::OnListenInternal(
 
 std::unique_ptr<FlStreamHandlerError>
 BatteryStatusStreamHandler::OnCancelInternal(
-    const flutter::EncodableValue *arguments) {
+    const flutter::EncodableValue * /*arguments*/) {
   _registrar->UnregisterTopLevelWindowProcDelegate(_delegate);
   if (!_battery.StopListen()) {
     return std::make_unique<FlStreamHandlerError>(
