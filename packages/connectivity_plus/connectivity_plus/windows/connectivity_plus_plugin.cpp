@@ -152,7 +152,8 @@ void ConnectivityPlusWindowsPlugin::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue> &method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   if (method_call.method_name().compare("check") == 0) {
-    result->Success(EncodeConnectivityTypes(manager->GetConnectivityTypes()));
+    result->Success(flutter::EncodableValue(
+        EncodeConnectivityTypes(manager->GetConnectivityTypes())));
   } else {
     result->NotImplemented();
   }
@@ -167,7 +168,8 @@ ConnectivityStreamHandler::~ConnectivityStreamHandler() {
 }
 
 void ConnectivityStreamHandler::AddConnectivityEvent() {
-  sink->Success(EncodeConnectivityTypes(manager->GetConnectivityTypes()));
+  sink->Success(flutter::EncodableValue(
+      EncodeConnectivityTypes(manager->GetConnectivityTypes())));
 }
 
 bool ConnectivityStreamHandler::TryStartListen() {
@@ -226,7 +228,7 @@ void CALLBACK ConnectivityStreamHandler::RetryTimerProc(HWND hwnd,
   // onError handlers can observe it (unlike an OnListen error, which the
   // framework can only surface as an uncatchable FlutterError).
   self->sink->Error(std::to_string(self->manager->GetError()),
-                    "NetworkManager::StartListen", nullptr);
+                    "NetworkManager::StartListen");
 }
 
 std::unique_ptr<FlStreamHandlerError>
