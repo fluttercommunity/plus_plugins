@@ -17,6 +17,7 @@
 #include <wrl/wrappers/corewrappers.h>
 
 using namespace Microsoft::WRL::Wrappers;
+namespace abi_collections = ABI::Windows::Foundation::Collections;
 
 // Helpers for error handling.  General strategy is that errors are always
 // reported as exceptions (so we don't need to special case any STL usage).
@@ -281,13 +282,14 @@ template <typename T,
 class Vector : public Microsoft::WRL::RuntimeClass<
                    ABI::Windows::Foundation::Collections::IVector<T>,
                    ABI::Windows::Foundation::Collections::IIterable<T>> {
-  InspectableClass(IVector<T>::z_get_rc_name_impl(), BaseTrust);
+  InspectableClass(abi_collections::IVector<T>::z_get_rc_name_impl(),
+                   BaseTrust);
 
 public:
   // T_abi is often the same as T, but if T is a runtime class, T_abi will be
   // the corresponding interface.
   typedef typename ABI::Windows::Foundation::Internal::GetAbiType<
-      typename RuntimeClass::IVector::T_complex>::type T_abi;
+      typename abi_collections::IVector<T>::T_complex>::type T_abi;
 
   // Specialize our traits class to use the ABI version of the type.
   typedef Traits<T_abi> Traits;
@@ -483,7 +485,8 @@ template <typename T, typename TVector>
 class VectorView : public Microsoft::WRL::RuntimeClass<
                        ABI::Windows::Foundation::Collections::IVectorView<T>,
                        ABI::Windows::Foundation::Collections::IIterable<T>> {
-  InspectableClass(IVectorView<T>::z_get_rc_name_impl(), BaseTrust);
+  InspectableClass(abi_collections::IVectorView<T>::z_get_rc_name_impl(),
+                   BaseTrust);
 
   // Fields.
   Microsoft::WRL::ComPtr<TVector> mVector;
@@ -520,7 +523,8 @@ template <typename T, typename TVector>
 class VectorIterator
     : public Microsoft::WRL::RuntimeClass<
           ABI::Windows::Foundation::Collections::IIterator<T>> {
-  InspectableClass(IIterator<T>::z_get_rc_name_impl(), BaseTrust);
+  InspectableClass(abi_collections::IIterator<T>::z_get_rc_name_impl(),
+                   BaseTrust);
 
   // Fields.
   Microsoft::WRL::ComPtr<TVector> mVector;
