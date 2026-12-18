@@ -90,7 +90,7 @@ BatteryStatusStreamHandler::BatteryStatusStreamHandler(
 
 void BatteryStatusStreamHandler::AddStatusEvent(BatteryStatus status) {
   if (status != BatteryStatus::Error) {
-    _events->Success(_battery.GetStatusString());
+    _events->Success(flutter::EncodableValue(_battery.GetStatusString()));
   } else {
     _events->Error(std::to_string(_battery.GetError()),
                    _battery.GetErrorString());
