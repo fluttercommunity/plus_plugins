@@ -75,6 +75,22 @@ public class ConnectivityBroadcastReceiver extends BroadcastReceiver
               // that we avoid a race condition.
               sendCurrentStatusWithDelay();
             }
+
+            @RequiresApi(api = Build.VERSION_CODES.Q)
+            @Override
+            public void onBlockedStatusChanged(Network network, boolean blocked) {
+              // This callback is called when the app's access to the default network
+              // is blocked or unblocked without the network itself changing,
+              // e.g. Android blocks the network of an app in the background
+              // (battery saver, app standby, background restrictions).
+              //
+              // While the app is blocked, getActiveNetwork() returns null, so an
+              // onLost in that state reports "none". When the app gets unblocked
+              // no onAvailable follows, so the plugin sends the network state here.
+              if (!blocked) {
+                sendEvent(connectivity.getCapabilitiesFromNetwork(network));
+              }
+            }
           };
       connectivity.getConnectivityManager().registerDefaultNetworkCallback(networkCallback);
     } else {
