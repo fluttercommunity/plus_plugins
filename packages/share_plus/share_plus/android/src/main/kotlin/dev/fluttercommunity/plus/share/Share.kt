@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 /**
  * Handles share intent. The `context` and `activity` are used to start the share
@@ -285,22 +286,16 @@ internal class Share(
     }
 
     private fun clearShareCacheFolder() {
-        val folder = shareCacheFolder
-        val files = folder.listFiles()
-        if (folder.exists() && !files.isNullOrEmpty()) {
-            files.forEach { it.delete() }
-            folder.delete()
-        }
+        shareCacheFolder.deleteRecursively()
     }
 
+    /**
+     * Copies [file] into a new random folder. An app keeps its access to the URI
+     * of a file it received, so a later file must never get the same URI.
+     */
     @Throws(IOException::class)
     private fun copyToShareCacheFolder(file: File): File {
-        val folder = shareCacheFolder
-        if (!folder.exists()) {
-            folder.mkdirs()
-        }
-        val newFile = File(folder, file.name)
-        file.copyTo(newFile, true)
-        return newFile
+        val folder = File(shareCacheFolder, UUID.randomUUID().toString())
+        return file.copyTo(File(folder, file.name))
     }
 }
