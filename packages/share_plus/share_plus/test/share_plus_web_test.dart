@@ -74,6 +74,26 @@ void main() {
       expect(file.type, 'text/markdown');
     });
 
+    test('derive the type from the overridden name', () async {
+      final file = await sharedFile(
+        ShareParams(files: [xFile()], fileNameOverrides: ['table.csv']),
+      );
+
+      expect(file.type, 'text/csv');
+    });
+
+    test('derive the type from the own name when the overridden one has no '
+        'extension', () async {
+      final file = await sharedFile(
+        ShareParams(
+          files: [xFile(name: 'table.csv')],
+          fileNameOverrides: ['table'],
+        ),
+      );
+
+      expect(file.type, 'text/csv');
+    });
+
     test('accept a blob without a name or type', () async {
       final file = await sharedFile(ShareParams(files: [xFile()]));
 

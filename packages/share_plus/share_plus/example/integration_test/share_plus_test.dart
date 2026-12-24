@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus_example/memory_file.dart';
 
 void main() {
@@ -33,5 +34,26 @@ void main() {
 
     final params = ShareParams(files: [file], text: 'message');
     expect(SharePlus.instance.share(params), isNotNull);
+  });
+
+  testWidgets('Can create two files with the same name', (
+    WidgetTester tester,
+  ) async {
+    final first = await createMemoryFile(
+      Uint8List.fromList([1]),
+      name: 'a.txt',
+    );
+    final second = await createMemoryFile(
+      Uint8List.fromList([2]),
+      name: '../a.txt',
+    );
+
+    expect(await first.readAsBytes(), [1]);
+    expect(await second.readAsBytes(), [2]);
+    expect(await second.name(), 'a.txt');
+
+    final root = (await getTemporaryDirectory()).path;
+    final path = File.fromUri(Uri.parse(second.uri)).resolveSymbolicLinksSync();
+    expect(path, startsWith(Directory(root).resolveSymbolicLinksSync()));
   });
 }

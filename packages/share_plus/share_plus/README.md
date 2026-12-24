@@ -160,8 +160,12 @@ Future<XFile> createMemoryFile(Uint8List bytes, {required String name}) async {
     );
   }
 
-  final directory = await getTemporaryDirectory();
-  final file = await File('${directory.path}/$name').create(recursive: true);
+  // A folder of its own keeps files with the same name apart.
+  final root = await getTemporaryDirectory();
+  await root.create(recursive: true);
+  final folder = await root.createTemp();
+  final baseName = name.split(RegExp(r'[/\\]')).last;
+  final file = File('${folder.path}/$baseName');
   await file.writeAsBytes(bytes);
   return XFile.fileSystem(path: file.path);
 }

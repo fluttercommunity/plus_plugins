@@ -77,20 +77,45 @@ class MethodChannelShare extends SharePlatform {
     return map;
   }
 
-  /// Returns a path on the file system for [file].
+  /// Returns a path on the file system for each file of [params].
   ///
   /// A file without one, such as a resource in scoped storage, is copied under
   /// TemporaryDirectory. The system will automatically delete files in this
   /// TemporaryDirectory as disk space is needed elsewhere on the device
-  Future<String> _getPath(
-    XFile file, {
-    String? nameOverride,
-    String? mimeTypeOverride,
-  }) async {
-    if (file is FileSystemXFile) {
-      return file.path;
-    }
+  Future<List<String>> _getPaths(ShareParams params) async {
+    final paths = <String>[];
+    final tempSubfolders = <Directory>[];
+    try {
+      for (final (index, file) in params.files!.indexed) {
+        if (file is FileSystemXFile) {
+          paths.add(file.path);
+          continue;
+        }
 
+        final tempSubfolder = await _createTempSubfolder();
+        tempSubfolders.add(tempSubfolder);
+
+        //Per Issue [#3032](https://github.com/fluttercommunity/plus_plugins/issues/3032): use overridden name when available.
+        //Per Issue [#1548](https://github.com/fluttercommunity/plus_plugins/issues/1548): attempt to use XFile.name when available
+        final filename =
+            _baseName(params.fileNameOverrides?.elementAt(index)) ??
+            _baseName(await file.name()) ??
+            _generateFilename(params.mimeTypeOverrides?.elementAt(index));
+
+        final path = "${tempSubfolder.path}/$filename";
+        await _copy(file, path);
+        paths.add(path);
+      }
+    } catch (_) {
+      for (final tempSubfolder in tempSubfolders) {
+        await tempSubfolder.delete(recursive: true);
+      }
+      rethrow;
+    }
+    return paths;
+  }
+
+  static Future<Directory> _createTempSubfolder() async {
     final tempRoot = (await getTemporaryDirectory()).path;
 
     //By having a UUID v4 folder wrapping the file
@@ -99,43 +124,28 @@ class MethodChannelShare extends SharePlatform {
     //which the user needs
     //
     //More importantly it allows us to use real filenames when available
-    final tempSubfolderPath = "$tempRoot/${const Uuid().v4()}";
-    await Directory(tempSubfolderPath).create(recursive: true);
-
-    //Per Issue [#3032](https://github.com/fluttercommunity/plus_plugins/issues/3032): use overridden name when available.
-    //Per Issue [#1548](https://github.com/fluttercommunity/plus_plugins/issues/1548): attempt to use XFile.name when available
-    final filename =
-        nameOverride ??
-        await _baseName(file) ??
-        _generateFilename(mimeTypeOverride);
-
-    final path = "$tempSubfolderPath/$filename";
-
-    //Write the file to FS
-    await File(path).writeAsBytes(await file.readAsBytes());
-
-    return path;
+    return Directory("$tempRoot/${const Uuid().v4()}").create(recursive: true);
   }
 
-  /// A wrapper of [MethodChannelShare._getPath] for multiple files.
-  Future<List<String>> _getPaths(ShareParams params) {
-    return Future.wait([
-      for (final (index, file) in params.files!.indexed)
-        _getPath(
-          file,
-          nameOverride: params.fileNameOverrides?.elementAt(index),
-          mimeTypeOverride: params.mimeTypeOverrides?.elementAt(index),
-        ),
-    ]);
+  /// Copies [file] to [path] in chunks, so a large file never fills the memory.
+  static Future<void> _copy(XFile file, String path) async {
+    final copy = await File(path).open(mode: FileMode.write);
+    try {
+      await for (final chunk in file.openRead()) {
+        await copy.writeFrom(chunk);
+      }
+    } finally {
+      await copy.close();
+    }
   }
 
-  /// Returns the name of [file] without directories, or null if it has none.
+  /// Returns [name] without directories, or null if no usable name is left.
   ///
   /// The name may come from another app, which could use directories to write
   /// outside of the temporary folder.
-  static Future<String?> _baseName(XFile file) async {
-    final name = (await file.name())?.split(RegExp(r'[/\\]')).last;
-    return name == null || name.isEmpty ? null : name;
+  static String? _baseName(String? name) {
+    final baseName = name?.split(RegExp(r'[/\\]')).last;
+    return const {null, '', '.', '..'}.contains(baseName) ? null : baseName;
   }
 
   static String _generateFilename(String? mimeType) {

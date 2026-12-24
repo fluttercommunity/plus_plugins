@@ -210,7 +210,7 @@ class SharePlusWebPlugin extends SharePlatform {
         ..type =
             mimeTypeOverride ??
             await _blobType(file) ??
-            _mimeTypeForPath(name, bytes),
+            _mimeTypeForNames([?nameOverride, name], bytes),
     );
   }
 
@@ -222,8 +222,12 @@ class SharePlusWebPlugin extends SharePlatform {
     return blob == null || blob.type.isEmpty ? null : blob.type;
   }
 
-  static String _mimeTypeForPath(String name, Uint8List bytes) {
-    return lookupMimeType(name, headerBytes: bytes) ??
+  /// Returns the first MIME type that [bytes] or one of [names] tells.
+  static String _mimeTypeForNames(List<String> names, Uint8List bytes) {
+    return names
+            .map((name) => lookupMimeType(name, headerBytes: bytes))
+            .nonNulls
+            .firstOrNull ??
         'application/octet-stream';
   }
 }
