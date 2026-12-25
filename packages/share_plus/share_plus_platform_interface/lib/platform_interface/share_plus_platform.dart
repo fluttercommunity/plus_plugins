@@ -120,12 +120,25 @@ class ShareParams {
   /// Override the names of shared files.
   ///
   /// When set, the list length must match the number of [files] to share.
-  /// This is useful when sharing files that were created by [`XFile.fromData`](https://github.com/flutter/packages/blob/754de1918a339270b70971b6841cf1e04dd71050/packages/cross_file/lib/src/types/io.dart#L43),
-  /// because name property will be ignored by  [`cross_file`](https://pub.dev/packages/cross_file) on all platforms except on web.
+  /// This is useful for files whose own name is unknown or not fit to show,
+  /// such as a web `Blob` or a resource in scoped storage.
+  ///
+  /// On platforms other than web, a file that already has a path on the file
+  /// system keeps the name it has there.
   ///
   /// * Supported platforms: Same as [files]
   ///   Ignored on platforms that don't support [files].
   final List<String>? fileNameOverrides;
+
+  /// Override the MIME types of shared files.
+  ///
+  /// When set, the list length must match the number of [files] to share.
+  /// The MIME type of a file is derived from its name or content when its entry
+  /// is null.
+  ///
+  /// * Supported platforms: Same as [files]
+  ///   Ignored on platforms that don't support [files].
+  final List<String?>? mimeTypeOverrides;
 
   /// Whether to fall back to downloading files if [share] fails on web.
   ///
@@ -154,6 +167,7 @@ class ShareParams {
     this.uri,
     this.files,
     this.fileNameOverrides,
+    this.mimeTypeOverrides,
     this.downloadFallbackEnabled = true,
     this.mailToFallbackEnabled = true,
     this.excludedCupertinoActivities,

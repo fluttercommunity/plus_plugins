@@ -53,18 +53,13 @@ class MethodChannelShare extends SharePlatform {
     }
 
     if (params.files != null) {
-      final filesWithPath = await _getFiles(
-        params.files!,
-        params.fileNameOverrides,
-      );
-      assert(filesWithPath.every((element) => element.path.isNotEmpty));
+      final paths = await _getPaths(params);
+      assert(paths.every((path) => path.isNotEmpty));
 
-      final mimeTypes = filesWithPath
-          .map((e) => e.mimeType ?? _mimeTypeForPath(e.path))
-          .toList();
-
-      final paths = filesWithPath.map((e) => e.path).toList();
-      assert(paths.length == mimeTypes.length);
+      final mimeTypes = [
+        for (final (index, path) in paths.indexed)
+          params.mimeTypeOverrides?.elementAt(index) ?? _mimeTypeForPath(path),
+      ];
       assert(mimeTypes.every((element) => element.isNotEmpty));
 
       map['paths'] = paths;
@@ -82,70 +77,80 @@ class MethodChannelShare extends SharePlatform {
     return map;
   }
 
-  /// Ensure that a file is readable from the file system.
-  /// Will create file on-demand under TemporaryDirectory
-  /// and return the temporary file otherwise.
+  /// Returns a path on the file system for each file of [params].
   ///
-  /// if file doesn't contain path,
-  /// then make new file in TemporaryDirectory and return with path
-  /// the system will automatically delete files in this
+  /// A file without one, such as a resource in scoped storage, is copied under
+  /// TemporaryDirectory. The system will automatically delete files in this
   /// TemporaryDirectory as disk space is needed elsewhere on the device
-  Future<XFile> _getFile(
-    XFile file, {
-    String? tempRoot,
-    String? nameOverride,
-  }) async {
-    if (file.path.isNotEmpty) {
-      return file;
-    } else {
-      tempRoot ??= (await getTemporaryDirectory()).path;
-      // Method returns null as in v2.0.0
-      final extension =
-          // ignore: dead_null_aware_expression
-          extensionFromMime(file.mimeType ?? 'octet-stream') ?? 'bin';
+  Future<List<String>> _getPaths(ShareParams params) async {
+    final paths = <String>[];
+    final tempSubfolders = <Directory>[];
+    try {
+      for (final (index, file) in params.files!.indexed) {
+        if (file is FileSystemXFile) {
+          paths.add(file.path);
+          continue;
+        }
 
-      //By having a UUID v4 folder wrapping the file
-      //This path generation algorithm will not only minimize the risk of name collision but also ensure that the filename
-      //is not ridiculously long such that some platforms might not show the extension but ellipses
-      //which the user needs
-      //
-      //More importantly it allows us to use real filenames when available
-      final tempSubfolderPath = "$tempRoot/${const Uuid().v4()}";
-      await Directory(tempSubfolderPath).create(recursive: true);
+        final tempSubfolder = await _createTempSubfolder();
+        tempSubfolders.add(tempSubfolder);
 
-      // True if filename exists or the filename has a valid extension
-      final filenameNotEmptyOrHasValidExt =
-          file.name.isNotEmpty || lookupMimeType(file.name) != null;
+        //Per Issue [#3032](https://github.com/fluttercommunity/plus_plugins/issues/3032): use overridden name when available.
+        //Per Issue [#1548](https://github.com/fluttercommunity/plus_plugins/issues/1548): attempt to use XFile.name when available
+        final filename =
+            _baseName(params.fileNameOverrides?.elementAt(index)) ??
+            _baseName(await file.name()) ??
+            _generateFilename(params.mimeTypeOverrides?.elementAt(index));
 
-      //Per Issue [#3032](https://github.com/fluttercommunity/plus_plugins/issues/3032): use overridden name when available.
-      //Per Issue [#1548](https://github.com/fluttercommunity/plus_plugins/issues/1548): attempt to use XFile.name when available
-      final filename =
-          nameOverride ??
-          (filenameNotEmptyOrHasValidExt
-              ? file.name
-              : "${const Uuid().v1().substring(10)}.$extension");
+        final path = "${tempSubfolder.path}/$filename";
+        await _copy(file, path);
+        paths.add(path);
+      }
+    } catch (_) {
+      for (final tempSubfolder in tempSubfolders) {
+        await tempSubfolder.delete(recursive: true);
+      }
+      rethrow;
+    }
+    return paths;
+  }
 
-      final path = "$tempSubfolderPath/$filename";
+  static Future<Directory> _createTempSubfolder() async {
+    final tempRoot = (await getTemporaryDirectory()).path;
 
-      //Write the file to FS
-      await File(path).writeAsBytes(await file.readAsBytes());
+    //By having a UUID v4 folder wrapping the file
+    //This path generation algorithm will not only minimize the risk of name collision but also ensure that the filename
+    //is not ridiculously long such that some platforms might not show the extension but ellipses
+    //which the user needs
+    //
+    //More importantly it allows us to use real filenames when available
+    return Directory("$tempRoot/${const Uuid().v4()}").create(recursive: true);
+  }
 
-      return XFile(path);
+  /// Copies [file] to [path] in chunks, so a large file never fills the memory.
+  static Future<void> _copy(XFile file, String path) async {
+    final copy = await File(path).open(mode: FileMode.write);
+    try {
+      await for (final chunk in file.openRead()) {
+        await copy.writeFrom(chunk);
+      }
+    } finally {
+      await copy.close();
     }
   }
 
-  /// A wrapper of [MethodChannelShare._getFile] for multiple files.
-  Future<List<XFile>> _getFiles(
-    List<XFile> files,
-    List<String>? fileNameOverrides,
-  ) async {
-    return Future.wait([
-      for (var index = 0; index < files.length; index++)
-        _getFile(
-          files[index],
-          nameOverride: fileNameOverrides?.elementAt(index),
-        ),
-    ]);
+  /// Returns [name] without directories, or null if no usable name is left.
+  ///
+  /// The name may come from another app, which could use directories to write
+  /// outside of the temporary folder.
+  static String? _baseName(String? name) {
+    final baseName = name?.split(RegExp(r'[/\\]')).last;
+    return const {null, '', '.', '..'}.contains(baseName) ? null : baseName;
+  }
+
+  static String _generateFilename(String? mimeType) {
+    final extension = mimeType == null ? null : extensionFromMime(mimeType);
+    return "${const Uuid().v1().substring(10)}.${extension ?? 'bin'}";
   }
 
   static String _mimeTypeForPath(String path) {
