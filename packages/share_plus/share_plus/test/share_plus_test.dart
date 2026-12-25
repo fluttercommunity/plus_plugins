@@ -1,8 +1,11 @@
+import 'package:cross_file_io/cross_file_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:share_plus/share_plus.dart';
 
 void main() {
+  setUpAll(CrossFileIO.registerWith);
+
   late FakeSharePlatform fakePlatform;
   late SharePlus sharePlus;
 
@@ -51,8 +54,23 @@ void main() {
         expect(
           () => sharePlus.share(
             ShareParams(
-              files: [XFile('path')],
+              files: [XFile.fileSystem(path: 'path')],
               fileNameOverrides: ['name1', 'name2'],
+            ),
+          ),
+          throwsA(isA<ArgumentError>()),
+        );
+      },
+    );
+
+    test(
+      'share throws ArgumentError if mimeTypeOverrides length does not match files length',
+      () async {
+        expect(
+          () => sharePlus.share(
+            ShareParams(
+              files: [XFile.fileSystem(path: 'path')],
+              mimeTypeOverrides: ['text/plain', null],
             ),
           ),
           throwsA(isA<ArgumentError>()),

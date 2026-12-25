@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:share_plus_example/memory_file.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -24,15 +25,11 @@ void main() {
     expect(SharePlus.instance.share(params), isNotNull);
   }, skip: !Platform.isAndroid && !Platform.isIOS);
 
-  testWidgets('Can shareXFile created using File.fromData()', (
+  testWidgets('Can share a file created from bytes', (
     WidgetTester tester,
   ) async {
     final bytes = Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8]);
-    final XFile file = XFile.fromData(
-      bytes,
-      name: 'image.jpg',
-      mimeType: 'image/jpeg',
-    );
+    final file = await createMemoryFile(bytes, name: 'image.jpg');
 
     final params = ShareParams(files: [file], text: 'message');
     expect(SharePlus.instance.share(params), isNotNull);

@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:js_interop';
 import 'dart:typed_data';
 
+import 'package:cross_file_web/cross_file_web.dart';
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:meta/meta.dart';
 import 'package:mime/mime.dart' show lookupMimeType;
@@ -77,7 +78,14 @@ class SharePlusWebPlugin extends SharePlatform {
         for (var index = 0; index < files.length; index++) {
           final xFile = files[index];
           final filename = params.fileNameOverrides?.elementAt(index);
-          webFiles.add(await _fromXFile(xFile, nameOverride: filename));
+          final mimeType = params.mimeTypeOverrides?.elementAt(index);
+          webFiles.add(
+            await _fromXFile(
+              xFile,
+              nameOverride: filename,
+              mimeTypeOverride: mimeType,
+            ),
+          );
         }
       }
     }
@@ -174,7 +182,8 @@ class SharePlusWebPlugin extends SharePlatform {
         final anchor = document.createElement('a') as HTMLAnchorElement
           ..href = Uri.dataFromBytes(bytes).toString()
           ..style.display = 'none'
-          ..download = fileNameOverrides?.elementAt(index) ?? file.name;
+          ..download =
+              fileNameOverrides?.elementAt(index) ?? await file.name() ?? '';
         document.body!.children.add(anchor);
         anchor.click();
         anchor.remove();
@@ -187,17 +196,34 @@ class SharePlusWebPlugin extends SharePlatform {
     }
   }
 
-  static Future<File> _fromXFile(XFile file, {String? nameOverride}) async {
+  static Future<File> _fromXFile(
+    XFile file, {
+    String? nameOverride,
+    String? mimeTypeOverride,
+  }) async {
     final bytes = await file.readAsBytes();
+    final name = await file.name() ?? '';
     return File(
       [bytes.buffer.toJS].toJS,
-      nameOverride ?? file.name,
-      FilePropertyBag()..type = file.mimeType ?? _mimeTypeForPath(file, bytes),
+      nameOverride ?? name,
+      FilePropertyBag()
+        ..type =
+            mimeTypeOverride ??
+            await _blobType(file) ??
+            _mimeTypeForPath(name, bytes),
     );
   }
 
-  static String _mimeTypeForPath(XFile file, Uint8List bytes) {
-    return lookupMimeType(file.name, headerBytes: bytes) ??
+  /// Returns the MIME type the browser holds for [file], or null if unknown.
+  static Future<String?> _blobType(XFile file) async {
+    final blob = await file
+        .getExtension<WebScopedStorageXFileExtension>()
+        ?.getBlob();
+    return blob == null || blob.type.isEmpty ? null : blob.type;
+  }
+
+  static String _mimeTypeForPath(String name, Uint8List bytes) {
+    return lookupMimeType(name, headerBytes: bytes) ??
         'application/octet-stream';
   }
 }

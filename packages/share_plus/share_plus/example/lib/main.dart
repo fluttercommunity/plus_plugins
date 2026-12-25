@@ -6,17 +6,14 @@
 
 import 'dart:convert';
 import 'dart:io';
-import 'package:file_selector/file_selector.dart'
-    hide XFile; // hides to test if share_plus exports XFile
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart'
-    hide XFile; // hides to test if share_plus exports XFile
 import 'package:share_plus/share_plus.dart';
 
 import 'excluded_activity_type.dart';
 import 'image_previews.dart';
+import 'memory_file.dart';
 
 void main() {
   runApp(const MyApp());
@@ -51,8 +48,7 @@ class MyHomePageState extends State<MyHomePage> {
   String title = '';
   String uri = '';
   String fileName = '';
-  List<String> imageNames = [];
-  List<String> imagePaths = [];
+  List<XFile> images = [];
   List<CupertinoActivityType> excludedCupertinoActivityType = [];
 
   @override
@@ -125,42 +121,10 @@ class MyHomePageState extends State<MyHomePage> {
               },
             ),
             const SizedBox(height: 16),
-            ImagePreviews(imagePaths, onDelete: _onDeleteImage),
+            ImagePreviews(images, onDelete: _onDeleteImage),
             ElevatedButton.icon(
               label: const Text('Add image'),
-              onPressed: () async {
-                // Using `package:image_picker` to get image from gallery.
-                if (!kIsWeb &&
-                    (Platform.isMacOS ||
-                        Platform.isLinux ||
-                        Platform.isWindows)) {
-                  // Using `package:file_selector` on windows, macos & Linux, since `package:image_picker` is not supported.
-                  const XTypeGroup typeGroup = XTypeGroup(
-                    label: 'images',
-                    extensions: <String>['jpg', 'jpeg', 'png', 'gif'],
-                  );
-                  final file = await openFile(
-                    acceptedTypeGroups: <XTypeGroup>[typeGroup],
-                  );
-                  if (file != null) {
-                    setState(() {
-                      imagePaths.add(file.path);
-                      imageNames.add(file.name);
-                    });
-                  }
-                } else {
-                  final imagePicker = ImagePicker();
-                  final pickedFile = await imagePicker.pickImage(
-                    source: ImageSource.gallery,
-                  );
-                  if (pickedFile != null) {
-                    setState(() {
-                      imagePaths.add(pickedFile.path);
-                      imageNames.add(pickedFile.name);
-                    });
-                  }
-                }
-              },
+              onPressed: _onAddImage,
               icon: const Icon(Icons.add),
             ),
             if (!kIsWeb && (Platform.isIOS || Platform.isMacOS))
@@ -178,7 +142,7 @@ class MyHomePageState extends State<MyHomePage> {
                     foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     backgroundColor: Theme.of(context).colorScheme.primary,
                   ),
-                  onPressed: text.isEmpty && imagePaths.isEmpty
+                  onPressed: text.isEmpty && images.isEmpty
                       ? null
                       : () => _onShareWithResult(context),
                   child: const Text('Share'),
@@ -221,10 +185,23 @@ class MyHomePageState extends State<MyHomePage> {
     );
   }
 
+  void _onAddImage() async {
+    final image = await _createLogoFile('flutter_logo_${images.length}.png');
+    if (!mounted) return;
+    setState(() => images.add(image));
+  }
+
+  Future<XFile> _createLogoFile(String name) async {
+    final data = await rootBundle.load('assets/flutter_logo.png');
+    return createMemoryFile(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      name: name,
+    );
+  }
+
   void _onDeleteImage(int position) {
     setState(() {
-      imagePaths.removeAt(position);
-      imageNames.removeAt(position);
+      images.removeAt(position);
     });
   }
 
@@ -253,17 +230,13 @@ class MyHomePageState extends State<MyHomePage> {
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     ShareResult shareResult;
-    if (imagePaths.isNotEmpty) {
-      final files = <XFile>[];
-      for (var i = 0; i < imagePaths.length; i++) {
-        files.add(XFile(imagePaths[i], name: imageNames[i]));
-      }
+    if (images.isNotEmpty) {
       shareResult = await SharePlus.instance.share(
         ShareParams(
           text: text.isEmpty ? null : text,
           subject: subject.isEmpty ? null : subject,
           title: title.isEmpty ? null : title,
-          files: files,
+          files: images,
           sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
           excludedCupertinoActivities: [CupertinoActivityType.airDrop],
         ),
@@ -296,17 +269,9 @@ class MyHomePageState extends State<MyHomePage> {
     final box = context.findRenderObject() as RenderBox?;
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     try {
-      final data = await rootBundle.load('assets/flutter_logo.png');
-      final buffer = data.buffer;
       final shareResult = await SharePlus.instance.share(
         ShareParams(
-          files: [
-            XFile.fromData(
-              buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-              name: 'flutter_logo.png',
-              mimeType: 'image/png',
-            ),
-          ],
+          files: [await _createLogoFile('flutter_logo.png')],
           sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
           downloadFallbackEnabled: true,
           excludedCupertinoActivities: excludedCupertinoActivityType,
@@ -325,15 +290,9 @@ class MyHomePageState extends State<MyHomePage> {
     try {
       final shareResult = await SharePlus.instance.share(
         ShareParams(
-          files: [
-            XFile.fromData(
-              utf8.encode(text),
-              // name: fileName, // Notice, how setting the name here does not work.
-              mimeType: 'text/plain',
-            ),
-          ],
+          files: [await createMemoryFile(utf8.encode(text), name: fileName)],
+          mimeTypeOverrides: ['text/plain'],
           sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
-          fileNameOverrides: [fileName],
           downloadFallbackEnabled: true,
           excludedCupertinoActivities: excludedCupertinoActivityType,
         ),

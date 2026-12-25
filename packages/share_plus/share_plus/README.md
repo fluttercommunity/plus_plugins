@@ -26,8 +26,8 @@ Sharing files is not supported on Linux.
 
 ## Requirements
 
-- Flutter >=3.38.1
-- Dart >=3.10.0 <4.0.0
+- Flutter >=3.41.0
+- Dart >=3.11.0 <4.0.0
 - iOS >=13.0
 - macOS >=10.15
 - Java 17
@@ -90,7 +90,7 @@ import 'package:cross_file/cross_file.dart';
 
 final params = ShareParams(
   text: 'Great picture',
-  files: [XFile('${directory.path}/image.jpg')],
+  files: [XFile.fileSystem(path: '${directory.path}/image.jpg')],
 );
 
 final result = await SharePlus.instance.share(params);
@@ -106,8 +106,8 @@ import 'package:cross_file/cross_file.dart';
 
 final params = ShareParams(
   files: [
-    XFile('${directory.path}/image1.jpg'),
-    XFile('${directory.path}/image2.jpg'),
+    XFile.fileSystem(path: '${directory.path}/image1.jpg'),
+    XFile.fileSystem(path: '${directory.path}/image2.jpg'),
   ],
 );
 
@@ -137,25 +137,57 @@ ShareParams(
 
 #### Share Data
 
-You can also share files that you dynamically generate from its data using [`XFile.fromData`](https://pub.dev/documentation/share_plus/latest/share_plus/XFile/XFile.fromData.html).
+You can also share data that you hold in memory. How to turn it into an `XFile` depends on the platform:
 
-To set the name of such files, use the `fileNameOverrides` parameter, otherwise the file name will be a random UUID string.
+- On web, use `WebScopedStorageXFileCreationParams.fromBytes` from [`cross_file_web`](https://pub.dev/packages/cross_file_web).
+- On other platforms, write the data to a file, for example in the directory `getTemporaryDirectory()` from
+  [`path_provider`](https://pub.dev/packages/path_provider) returns.
 
 ```dart
-import 'package:share_plus/share_plus.dart';
-import 'package:cross_file/cross_file.dart';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:cross_file/cross_file.dart';
+import 'package:cross_file_web/cross_file_web_safe.dart';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+Future<XFile> createMemoryFile(Uint8List bytes, {required String name}) async {
+  if (kIsWeb) {
+    return ScopedStorageXFile.fromCreationParams(
+      WebScopedStorageXFileCreationParams.fromBytes(bytes, fileName: name),
+    );
+  }
+
+  final directory = await getTemporaryDirectory();
+  final file = await File('${directory.path}/$name').create(recursive: true);
+  await file.writeAsBytes(bytes);
+  return XFile.fileSystem(path: file.path);
+}
 
 final params = ShareParams(
-  files: [XFile.fromData(utf8.encode(text), mimeType: 'text/plain')],
-  fileNameOverrides: ['myfile.txt']
+  files: [await createMemoryFile(utf8.encode(text), name: 'myfile.txt')],
 );
 
 SharePlus.instance.share(params);
 ```
 
-> [!CAUTION]
-> The `name` parameter in the `XFile.fromData` method is ignored in most platforms. Use `fileNameOverrides` instead.
+#### File Names and MIME Types
+
+The MIME type of a file is derived from its name or content. To set it yourself, use the `mimeTypeOverrides` parameter,
+with one entry for each file. An entry that is `null` keeps the derived type.
+
+```dart
+ShareParams(
+  // rest of params
+  files: [XFile.fileSystem(path: '${directory.path}/data.custom')],
+  mimeTypeOverrides: ['application/json'],
+)
+```
+
+Use `fileNameOverrides` to name files that have no name of their own or an unsuitable one, such as a web `Blob`.
+On platforms other than web, a file that already has a path on the file system keeps the name it has there.
 
 ### Share URI
 
@@ -224,15 +256,13 @@ ShareParams(
 
 ## Known Issues
 
-### Sharing data created with XFile.fromData
+### Sharing files from scoped storage
 
-When sharing data created with `XFile.fromData`, the plugin will write a temporal file inside the cache directory of the app, so it can be shared.
+When sharing an `XFile` that has no path on the file system, such as one created with `XFile.scopedStorage`, the plugin will write a temporal file inside the cache directory of the app, so it can be shared.
 
 Although the OS should take care of deleting those files, it is advised, that you clean up this data once in a while (e.g. on app start).
 
 You can access this directory using [path_provider](https://pub.dev/packages/path_provider) [getTemporaryDirectory](https://pub.dev/documentation/path_provider/latest/path_provider/getTemporaryDirectory.html).
-
-Alternatively, don't use `XFile.fromData` and instead write the data down to a `File` with a path before sharing it, so you control when to delete it.
 
 ### Mobile platforms (Android and iOS)
 
@@ -296,6 +326,14 @@ await SharePlus.instance.share(
 ```
 
 See the `main.dart` in the `example` for a complete example.
+
+## Migrating to `cross_file` 0.4
+
+`XFile` comes from [`cross_file`](https://pub.dev/packages/cross_file), whose version 0.4 has breaking changes:
+
+- `XFile(path)` becomes `XFile.fileSystem(path: path)`. On web, where the path was a URL, use `XFile.scopedStorage(uri: url)`.
+- `XFile(path, mimeType: type)` becomes `mimeTypeOverrides: [type]` in `ShareParams`.
+- `XFile.fromData` is gone, see [Share Data](#share-data).
 
 ## Migrating from `Share.share()` to `SharePlus.instance.share()`
 
