@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:device_info_plus_platform_interface/device_info_plus_platform_interface.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +13,9 @@ import 'src/model/linux_device_info.dart';
 import 'src/model/macos_device_info.dart';
 import 'src/model/web_browser_info.dart';
 import 'src/model/windows_device_info.dart';
+import 'src/platform_stub.dart'
+    if (dart.library.io) 'src/platform_io.dart'
+    as platform;
 
 export 'package:device_info_plus_platform_interface/device_info_plus_platform_interface.dart'
     show BaseDeviceInfo;
@@ -97,21 +99,16 @@ class DeviceInfoPlugin {
   Future<BaseDeviceInfo> get deviceInfo async {
     if (kIsWeb) {
       return webBrowserInfo;
-    } else {
-      if (Platform.isAndroid) {
-        return androidInfo;
-      } else if (Platform.isIOS) {
-        return iosInfo;
-      } else if (Platform.isLinux) {
-        return linuxInfo;
-      } else if (Platform.isMacOS) {
-        return macOsInfo;
-      } else if (Platform.isWindows) {
-        return windowsInfo;
-      }
     }
-    // allow for extension of the plugin
-    return _platform.deviceInfo();
+    return switch (platform.operatingSystem) {
+      'android' => androidInfo,
+      'ios' => iosInfo,
+      'linux' => linuxInfo,
+      'macos' => macOsInfo,
+      'windows' => windowsInfo,
+      // allow for extension of the plugin
+      _ => _platform.deviceInfo(),
+    };
   }
 
   /// Initializes the application metadata with mock values for testing.
