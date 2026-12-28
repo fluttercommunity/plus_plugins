@@ -1,15 +1,34 @@
 @TestOn('linux')
 library;
 
-import 'package:device_info_plus/src/device_info_plus_linux.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:device_info_plus_platform_interface/device_info_plus_platform_interface.dart';
 import 'package:file/memory.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('registered instance', () {
     DeviceInfoPlusLinuxPlugin.registerWith();
     expect(DeviceInfoPlatform.instance, isA<DeviceInfoPlusLinuxPlugin>());
+  });
+
+  test('deviceInfo dispatches to linuxInfo on Linux', () async {
+    final fs = MemoryFileSystem.test();
+    final file = fs.file('/etc/os-release')..createSync(recursive: true);
+    file.writeAsStringSync('NAME="A Linux"\nID=foo\n');
+
+    final previousPlatform = DeviceInfoPlatform.instance;
+    addTearDown(() {
+      DeviceInfoPlatform.instance = previousPlatform;
+      debugDefaultTargetPlatformOverride = null;
+    });
+    DeviceInfoPlatform.instance = DeviceInfoPlusLinuxPlugin(fileSystem: fs);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+
+    final info = await DeviceInfoPlugin().deviceInfo;
+    expect(info, isA<LinuxDeviceInfo>());
+    expect((info as LinuxDeviceInfo).name, equals('A Linux'));
   });
   test('os-release', () async {
     final fs = MemoryFileSystem.test();
