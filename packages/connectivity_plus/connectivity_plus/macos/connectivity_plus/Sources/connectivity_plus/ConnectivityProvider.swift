@@ -9,7 +9,7 @@ public enum ConnectivityType {
   case other
 }
 
-public protocol ConnectivityProvider: NSObjectProtocol {
+public protocol ConnectivityProvider: AnyObject {
   typealias ConnectivityUpdateHandler = ([ConnectivityType]) -> Void
   
   var currentConnectivityTypes: [ConnectivityType] { get }
