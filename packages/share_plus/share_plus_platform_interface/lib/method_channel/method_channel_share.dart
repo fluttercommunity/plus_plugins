@@ -3,14 +3,15 @@
 // found in the LICENSE file.
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show visibleForTesting;
 import 'package:mime/mime.dart' show extensionFromMime, lookupMimeType;
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+
+import '../src/temp_file_stub.dart'
+    if (dart.library.io) '../src/temp_file_io.dart';
 
 /// Plugin for summoning a platform share sheet.
 class MethodChannelShare extends SharePlatform {
@@ -98,7 +99,7 @@ class MethodChannelShare extends SharePlatform {
     if (file.path.isNotEmpty) {
       return file;
     } else {
-      tempRoot ??= (await getTemporaryDirectory()).path;
+      tempRoot ??= await getTempDirectoryPath();
       // Method returns null as in v2.0.0
       final extension =
           // ignore: dead_null_aware_expression
@@ -111,7 +112,6 @@ class MethodChannelShare extends SharePlatform {
       //
       //More importantly it allows us to use real filenames when available
       final tempSubfolderPath = "$tempRoot/${const Uuid().v4()}";
-      await Directory(tempSubfolderPath).create(recursive: true);
 
       // True if filename exists or the filename has a valid extension
       final filenameNotEmptyOrHasValidExt =
@@ -125,10 +125,12 @@ class MethodChannelShare extends SharePlatform {
               ? file.name
               : "${const Uuid().v1().substring(10)}.$extension");
 
-      final path = "$tempSubfolderPath/$filename";
-
       //Write the file to FS
-      await File(path).writeAsBytes(await file.readAsBytes());
+      final path = await writeTempFile(
+        directoryPath: tempSubfolderPath,
+        fileName: filename,
+        bytes: await file.readAsBytes(),
+      );
 
       return XFile(path);
     }
