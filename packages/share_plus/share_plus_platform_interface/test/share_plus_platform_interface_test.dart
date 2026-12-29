@@ -205,6 +205,49 @@ void main() {
       expect(result, success);
     });
   });
+
+  test('sharing in-memory XFile writes a temporary file', () async {
+    final tempDir = Directory.systemTemp.createTempSync(
+      'share_plus_platform_interface_test_',
+    );
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+
+    const pathProviderChannel = MethodChannel(
+      'plugins.flutter.io/path_provider',
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(pathProviderChannel, (MethodCall call) async {
+          if (call.method == 'getTemporaryDirectory') {
+            return tempDir.path;
+          }
+          return null;
+        });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(pathProviderChannel, null);
+    });
+
+    await sharePlatform.share(
+      ShareParams(
+        files: [
+          XFile.fromData(Uint8List.fromList([1, 2, 3]), mimeType: 'text/plain'),
+        ],
+        fileNameOverrides: ['sample.txt'],
+      ),
+    );
+
+    final captured =
+        verify(
+              mockChannel.invokeMethod<String>('share', captureAny),
+            ).captured.single
+            as Map<Object?, Object?>;
+    final paths = (captured['paths'] as List<Object?>).cast<String>();
+    expect(paths, hasLength(1));
+    expect(paths.single, startsWith(tempDir.path));
+    expect(paths.single, endsWith('/sample.txt'));
+    expect(File(paths.single).readAsBytesSync(), [1, 2, 3]);
+    expect(captured['mimeTypes'], ['text/plain']);
+  });
 }
 
 /// Execute a block within a context that handles creation and deletion of a helper file
