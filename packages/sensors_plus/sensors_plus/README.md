@@ -70,9 +70,9 @@ The plugin exposes such classes of sensor events through a set of streams:
 - `BarometerEvent` describes the atmospheric pressure surrounding the device, in hPa.
   An altimeter is an example usage of this data. Not supported on web browsers.
 
-These events are exposed through a `BroadcastStream`: `accelerometerEvents`,
-`userAccelerometerEvents`, `gyroscopeEvents`, `magnetometerEvents`, and `barometerEvents`,
-respectively.
+These events are exposed through broadcast streams returned by `accelerometerEventStream()`,
+`userAccelerometerEventStream()`, `gyroscopeEventStream()`, `magnetometerEventStream()`, and
+`barometerEventStream()`, respectively.
 
 > [!NOTE]
 >
@@ -84,7 +84,7 @@ respectively.
 ```dart
 import 'package:sensors_plus/sensors_plus.dart';
 
-accelerometerEvents.listen(
+accelerometerEventStream().listen(
   (AccelerometerEvent event) {
     print(event);
   },
@@ -96,7 +96,7 @@ accelerometerEvents.listen(
 );
 // [AccelerometerEvent (x: 0.0, y: 9.8, z: 0.0)]
 
-userAccelerometerEvents.listen(
+userAccelerometerEventStream().listen(
   (UserAccelerometerEvent event) {
     print(event);
   },
@@ -108,7 +108,7 @@ userAccelerometerEvents.listen(
 );
 // [UserAccelerometerEvent (x: 0.0, y: 0.0, z: 0.0)]
 
-gyroscopeEvents.listen(
+gyroscopeEventStream().listen(
   (GyroscopeEvent event) {
     print(event);
   },
@@ -120,7 +120,7 @@ gyroscopeEvents.listen(
 );
 // [GyroscopeEvent (x: 0.0, y: 0.0, z: 0.0)]
 
-magnetometerEvents.listen(
+magnetometerEventStream().listen(
   (MagnetometerEvent event) {
     print(event);
   },
@@ -132,7 +132,7 @@ magnetometerEvents.listen(
 );
 // [MagnetometerEvent (x: -23.6, y: 6.2, z: -34.9)]
 
-barometerEvents.listen(
+barometerEventStream().listen(
   (BarometerEvent event) {
     print(event);
   },
@@ -155,7 +155,7 @@ Alternatively, every stream allows to specify the sampling rate for its sensor u
 ```dart
 import 'package:sensors_plus/sensors_plus.dart';
 
-magnetometerEvents(samplingPeriod: SensorInterval.normalInterval).listen(
+magnetometerEventStream(samplingPeriod: SensorInterval.normalInterval).listen(
   (MagnetometerEvent event) {
     print(event);
   },
